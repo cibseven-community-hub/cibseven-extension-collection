@@ -1,0 +1,71 @@
+# TEMP: tests the Central Portal token by uploading the dummy project of pom.xml without signatures.
+# The Central Portal can never publish it: validation fails because the signatures are missing, and
+# autoPublish is false. Drop the deployment in the Central Portal afterwards, then remove this workflow.
+name: Central token check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-24.04
+    environment: test environment
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Upload to the Central Portal without signatures
+        env:
+          CENTRAL_USR: ${{ secrets.COMMUNITY_HUB_MAVEN_CENTRAL_CP_USR }}
+          CENTRAL_PSW: ${{ secrets.COMMUNITY_HUB_MAVEN_CENTRAL_CP_PSW }}
+        run: |
+          set -uo pipefail
+          if [[ -z "${CENTRAL_USR}" || -z "${CENTRAL_PSW}" ]]; then
+            echo "::error::The Central Portal token is not available in this job."
+            exit 1
+          fi
+
+          # Maven reads the token from the environment; it is never written to a file.
+          settings="${RUNNER_TEMP}/settings.xml"
+          cat > "${settings}" <<'EOF'
+          <settings>
+            <servers>
+              <server>
+                <id>central-community</id>
+                <username>${env.CENTRAL_USR}</username>
+                <password>${env.CENTRAL_PSW}</password>
+              </server>
+            </servers>
+          </settings>
+          EOF
+
+          # sonatype-oss-release: upload to the Central Portal, as in a release (only the POM: packaging pom).
+          # gpg.skip: no signing key yet. skip.cibseven.release: nothing goes to artifacts.cibseven.org.
+          # The upload waits for the validation, which fails without signatures, so Maven ends with an error.
+          rc=0
+          mvn -B -ntp -s "${settings}" deploy -Psonatype-oss-release \
+            -Dgpg.skip=true -DautoPublish=false -Dskip.cibseven.release=true 2>&1 | tee "${RUNNER_TEMP}/maven.log" || rc=$?
+
+          log="${RUNNER_TEMP}/maven.log"
+          if (( rc == 0 )); then
+            echo "::warning::Maven did not fail, although the bundle has no signatures. Check the deployment in the Central Portal and drop it."
+          elif grep -qi 'signature' "${log}"; then
+            echo "::notice::Token works: the bundle was uploaded and failed validation because of the missing signatures, as expected. Check that the validation lists no other error, then drop the deployment in the Central Portal."
+          elif grep -qiE '\b(401|403)\b|unauthori[sz]ed|forbidden' "${log}"; then
+            echo "::error::The Central Portal rejected the token. See the Maven output above."
+            exit 1
+          else
+            echo "::error::Unexpected failure. See the Maven output above."
+            exit 1
+          fi

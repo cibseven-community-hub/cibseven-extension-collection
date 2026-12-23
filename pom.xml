@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  TEMP: dummy project to test the Central Portal token (workflow central-token-check).
+  It is uploaded without signatures, so the Central Portal can never publish it. Remove after the test.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.cibseven.community</groupId>
+    <artifactId>release-parent</artifactId>
+    <version>1.2.0</version>
+  </parent>
+
+  <artifactId>central-token-check</artifactId>
+  <version>0.0.1</version>
+  <packaging>pom</packaging>
+
+  <name>CIB seven Community - Central token check</name>
+  <description>Dummy project to test the upload to the Central Portal. Never published.</description>
+  <url>https://github.com/cibseven-community-hub/cibseven-extension-collection</url>
+
+  <scm>
+    <connection>scm:git:https://github.com/cibseven-community-hub/cibseven-extension-collection.git</connection>
+    <developerConnection>scm:git:git@github.com:cibseven-community-hub/cibseven-extension-collection.git</developerConnection>
+    <url>https://github.com/cibseven-community-hub/cibseven-extension-collection</url>
+    <tag>HEAD</tag>
+  </scm>
+</project>
